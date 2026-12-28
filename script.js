@@ -15,12 +15,9 @@
   if (hasScrollTrigger) gsap.registerPlugin(ScrollTrigger);
 
   const header = document.getElementById('site-header');
-  const loader = document.querySelector('.loader');
   const lenisApi = window.Lenis || null;
   const smooth = !reduce && typeof lenisApi === 'function';
   let lenis = null;
-  let introDone = false;
-  let fallbackTimer = null;
 
   /* ------------------------------------------------------------------------
      Smooth scroll
@@ -49,62 +46,19 @@
      Loader + hero intro
      ------------------------------------------------------------------------ */
   function revealPage() {
-    if (introDone) { return; }
-    introDone = true;
-    if (fallbackTimer) window.clearTimeout(fallbackTimer);
-    body.classList.remove('is-loading');
-    if (loader) {
-      loader.classList.add('is-done');
-      window.setTimeout(function () { loader.style.display = 'none'; }, 1050);
-    }
     if (lenis) lenis.start();
-    if (hasScrollTrigger) {
-      window.setTimeout(function () { ScrollTrigger.refresh(); }, 1100);
-    }
+    if (hasScrollTrigger) ScrollTrigger.refresh();
   }
 
   function playIntro() {
-    const countEl = document.querySelector('.loader__count');
-    const counter = { value: 0 };
-
-    body.classList.add('is-loading');
-    window.scrollTo(0, 0);
-    gsap.set('.loader__bar i', { scaleX: 0 });
-
-    const tl = gsap.timeline({
-      defaults: { ease: 'power3.out' },
-      onComplete: function () {
-        if (lenis) lenis.start();
-        if (hasScrollTrigger) ScrollTrigger.refresh();
-      }
-    });
-
-    tl.to(counter, {
-      value: 100,
-      duration: 1.05,
-      ease: 'power2.inOut',
-      onUpdate: function () {
-        if (countEl) countEl.textContent = String(Math.round(counter.value)).padStart(2, '0');
-      }
-    }, 0)
-      .to('.loader__bar i', { scaleX: 1, duration: 1.05, ease: 'power2.inOut' }, 0)
-      .to('.loader__mark', { yPercent: -115, duration: 0.6, ease: 'power2.in' }, 0.84)
-      .to('.loader__note', { opacity: 0, y: -16, duration: 0.45 }, 0.84)
-      .add(revealPage, 0.98)
-      .from('.hero__meta-item', { y: 20, opacity: 0, duration: 0.75, stagger: 0.08 }, 0.96)
-      .from('.hero__line-inner', { yPercent: 116, rotate: 2.5, duration: 1.3, stagger: 0.13, ease: 'power4.out' }, 1.02)
-      .from('.hero__lede', { y: 28, opacity: 0, duration: 0.85 }, 1.22)
-      .from('.hero__actions', { y: 28, opacity: 0, duration: 0.85 }, 1.3)
-      .from('.hero__scroll', { opacity: 0, y: 16, duration: 0.8 }, 1.38)
-      .from('.hero__orb', { scale: 0, rotate: -120, duration: 1, ease: 'back.out(1.6)' }, 1.5);
-
-    if (lenis) lenis.stop();
-    // Safety net: never leave the page covered if a ticker is paused by the browser.
-    fallbackTimer = window.setTimeout(function () {
-      gsap.set('.loader', { opacity: 0, delay: 0.6 });
-      revealPage();
-      if (lenis) lenis.start();
-    }, 3600);
+    if (!hasGSAP || reduce) return;
+    const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+    tl.from('.hero__meta-item', { y: 20, opacity: 0, duration: 0.75, stagger: 0.08 }, 0)
+      .from('.hero__line-inner', { yPercent: 116, rotate: 2.5, duration: 1.3, stagger: 0.13, ease: 'power4.out' }, 0.06)
+      .from('.hero__lede', { y: 28, opacity: 0, duration: 0.85 }, 0.26)
+      .from('.hero__actions', { y: 28, opacity: 0, duration: 0.85 }, 0.34)
+      .from('.hero__scroll', { opacity: 0, y: 16, duration: 0.8 }, 0.42)
+      .from('.hero__orb', { scale: 0, rotate: -120, duration: 1, ease: 'back.out(1.6)' }, 0.5);
   }
 
   /* ------------------------------------------------------------------------
@@ -224,7 +178,7 @@
       const first = mobileMenu.querySelector('a');
       if (first) window.setTimeout(function () { first.focus({ preventScroll: true }); }, 350);
     } else {
-      if (lenis && introDone) lenis.start();
+      if (lenis) lenis.start();
       if (returnFocus) menuToggle.focus({ preventScroll: true });
     }
   }
@@ -399,14 +353,9 @@
   function boot() {
     setupScrollAnimations();
 
-    if (!hasGSAP || reduce || !loader) {
-      if (hasGSAP && !reduce) initLenis();
-      revealPage();
-      if (lenis) lenis.start();
-    } else {
-      initLenis();
-      playIntro();
-    }
+    if (smooth) initLenis();
+    if (lenis) lenis.start();
+    playIntro();
 
     if (document.fonts && document.fonts.ready && hasScrollTrigger) {
       document.fonts.ready.then(function () { ScrollTrigger.refresh(); });
